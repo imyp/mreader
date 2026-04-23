@@ -1,0 +1,27 @@
+import sys
+from pathlib import Path
+
+import click
+
+from mreader.app import MReaderApp
+
+
+@click.command()
+@click.argument("file", type=click.Path(exists=True, path_type=Path), required=False)
+def main(file: Path | None) -> None:
+    """Minimal terminal Markdown reader.
+
+    Pass a FILE path, or pipe Markdown via stdin.
+    Keybindings: q=quit  b/backspace=back  /=search  n/N=next/prev match
+    """
+    if file is None:
+        if sys.stdin.isatty():
+            raise click.UsageError("Provide a FILE argument or pipe Markdown via stdin.")
+        content = sys.stdin.read()
+        # Use cwd as the base directory so relative links in piped content resolve correctly
+        path = Path.cwd() / "stdin.md"
+    else:
+        content = None
+        path = file.resolve()
+
+    MReaderApp(path=path, content=content).run()

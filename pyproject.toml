@@ -1,0 +1,33 @@
+[project]
+name = "mreader"
+version = "0.1.0"
+description = "Minimal terminal Markdown reader"
+authors = [
+    { name = "intimyp", email = "intimyp@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "click>=8.3.1",
+    "textual>=3.0.0",
+]
+
+[project.scripts]
+mreader = "mreader.cli:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.0.2",
+    "pytest-cov>=7.1.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=mreader --cov-report=term-missing"
+
+[tool.coverage.run]
+branch = true
+source = ["mreader"]
+
+[build-system]
+requires = ["uv_build>=0.11.3,<0.12.0"]
+build-backend = "uv_build"

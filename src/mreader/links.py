@@ -3,6 +3,7 @@ import subprocess
 import webbrowser
 from pathlib import Path
 from typing import TYPE_CHECKING
+from urllib.parse import unquote
 
 if TYPE_CHECKING:
     from textual.screen import Screen
@@ -27,7 +28,7 @@ def dispatch_link(app, base_dir: Path, href: str, screen_cls: type) -> None:
         webbrowser.open(href)
         return
 
-    target = (base_dir / href).resolve()
+    target = (base_dir / unquote(href)).resolve()
 
     if not target.exists():
         app.notify(f"File not found: {target}", title="Error", severity="error")

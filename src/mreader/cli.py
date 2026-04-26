@@ -8,12 +8,21 @@ from mreader.app import MReaderApp
 
 @click.command()
 @click.argument("file", type=click.Path(exists=True, path_type=Path), required=False)
-def main(file: Path | None) -> None:
+@click.option(
+    "--width", "-w",
+    type=int,
+    default=80,
+    show_default=True,
+    help="Maximum content width in columns. 0 = fill terminal.",
+)
+def main(file: Path | None, width: int) -> None:
     """Minimal terminal Markdown reader.
 
     Pass a FILE path, or pipe Markdown via stdin.
     Keybindings: q=quit  b/backspace=back  /=search  n/N=next/prev match
     """
+    effective_width: int | None = None if width == 0 else width
+
     if file is None:
         if sys.stdin.isatty():
             raise click.UsageError("Provide a FILE argument or pipe Markdown via stdin.")
@@ -24,4 +33,4 @@ def main(file: Path | None) -> None:
         content = None
         path = file.resolve()
 
-    MReaderApp(path=path, content=content).run()
+    MReaderApp(path=path, content=content, width=effective_width).run()

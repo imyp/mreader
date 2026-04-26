@@ -76,8 +76,8 @@ class TestDispatchLinkMarkdown:
 
         dispatch_link(app, tmp_path, "other.md", MockScreen)
 
-        MockScreen.assert_called_once_with(md_file.resolve())
-        app.push_screen.assert_called_once_with(MockScreen(md_file.resolve()))
+        MockScreen.assert_called_once_with(md_file.resolve(), width=None)
+        app.push_screen.assert_called_once_with(MockScreen(md_file.resolve(), width=None))
 
     def test_md_link_resolves_relative_path(self, app, tmp_path):
         subdir = tmp_path / "notes"

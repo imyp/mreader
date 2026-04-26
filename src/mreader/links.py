@@ -13,7 +13,13 @@ def _is_external_url(href: str) -> bool:
     return href.startswith(("http://", "https://", "ftp://", "mailto:"))
 
 
-def dispatch_link(app, base_dir: Path, href: str, screen_cls: type) -> None:
+def dispatch_link(
+    app,
+    base_dir: Path,
+    href: str,
+    screen_cls: type,
+    width: int | None = None,
+) -> None:
     """Dispatch a link click to the appropriate handler.
 
     screen_cls is passed in by the caller (ReaderScreen) to avoid a
@@ -35,7 +41,7 @@ def dispatch_link(app, base_dir: Path, href: str, screen_cls: type) -> None:
         return
 
     if target.suffix.lower() == ".md":
-        app.push_screen(screen_cls(target))
+        app.push_screen(screen_cls(target, width=width))
         return
 
     # Open with system default application

@@ -115,10 +115,11 @@ class _LinkedMarkdownViewer(MarkdownViewer):
     _on_markdown_link_clicked always calls self.go(href), so we intercept there.
     """
 
-    def __init__(self, *args, base_dir: Path, screen_cls: type, **kwargs) -> None:
+    def __init__(self, *args, base_dir: Path, screen_cls: type, width: int | None = 80, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self._base_dir = base_dir
         self._screen_cls = screen_cls
+        self._width = width
 
     def compose(self) -> ComposeResult:
         markdown = _HintableMarkdown(
@@ -129,12 +130,26 @@ class _LinkedMarkdownViewer(MarkdownViewer):
         yield markdown
         yield MarkdownTableOfContents(markdown)
 
+    def on_mount(self) -> None:
+        self.apply_width(self._width)
+
+    def apply_width(self, width: int | None) -> None:
+        """Set a fixed content width and toggle horizontal scrolling on the viewer."""
+        md = self.query_one(_HintableMarkdown)
+        if width is not None:
+            md.styles.width = width
+            self.styles.overflow_x = "auto"
+        else:
+            md.styles.width = "100%"
+            self.styles.overflow_x = "hidden"
+        self._width = width
+
     async def go(self, location: str) -> None:
         # Anchor-only links (e.g. "#section") — let Textual handle in-page scroll.
         if location.startswith("#"):
             await super().go(location)
             return
-        dispatch_link(self.app, self._base_dir, location, self._screen_cls)
+        dispatch_link(self.app, self._base_dir, location, self._screen_cls, width=self._width)
 
     def get_visible_link_positions(self) -> list[tuple[int, int, str]]:
         """Return (screen_row, screen_col, href) for every link currently on screen."""
@@ -150,6 +165,9 @@ class _LinkedMarkdownViewer(MarkdownViewer):
         return results
 
 
+_WIDTH_PRESETS: list[int | None] = [None, 60, 80, 100, 120]
+
+
 class ReaderScreen(Screen):
     BINDINGS = [
         Binding("q", "quit", "Quit", priority=True),
@@ -159,6 +177,7 @@ class ReaderScreen(Screen):
         Binding("k", "scroll_up", "Scroll up", show=False),
         Binding("escape", "close_hints", "Close", show=False),
         Binding("f", "hint_mode", "Hints", show=False),
+        Binding("w", "cycle_width", "Width"),
     ]
 
     DEFAULT_CSS = """
@@ -174,13 +193,17 @@ class ReaderScreen(Screen):
         text-style: bold;
         padding: 0;
     }
+    MarkdownTable {
+        overflow-x: auto;
+    }
     """
 
-    def __init__(self, path: Path, content: str | None = None) -> None:
+    def __init__(self, path: Path, content: str | None = None, width: int | None = 80) -> None:
         super().__init__()
         self._path = path.resolve()  # always absolute so .parent is the file's directory
         self._content = content
         self._hint = _HintState()
+        self._width = width
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=False)
@@ -190,6 +213,7 @@ class ReaderScreen(Screen):
             open_links=False,
             base_dir=self._path.parent,
             screen_cls=ReaderScreen,
+            width=self._width,
         )
         yield Footer()
 
@@ -213,6 +237,16 @@ class ReaderScreen(Screen):
             self.app.pop_screen()
         else:
             self.notify("No previous page — press q to quit")
+
+    def action_cycle_width(self) -> None:
+        try:
+            idx = _WIDTH_PRESETS.index(self._width)
+        except ValueError:
+            idx = -1
+        self._width = _WIDTH_PRESETS[(idx + 1) % len(_WIDTH_PRESETS)]
+        self.query_one(_LinkedMarkdownViewer).apply_width(self._width)
+        label = "unlimited" if self._width is None else str(self._width)
+        self.notify(f"Width: {label}")
 
     # --- Hint mode ---
 
@@ -263,7 +297,7 @@ class ReaderScreen(Screen):
         if len(matches) == 1 and self._hint.labels[matches[0]] == typed:
             _, _, href = self._hint.positions[matches[0]]
             self.action_close_hints()
-            dispatch_link(self.app, self._path.parent, href, ReaderScreen)
+            dispatch_link(self.app, self._path.parent, href, ReaderScreen, width=self._width)
             return
         self._refresh_hints()
 

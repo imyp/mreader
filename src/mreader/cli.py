@@ -19,7 +19,7 @@ def main(file: Path | None, width: int) -> None:
     """Minimal terminal Markdown reader.
 
     Pass a FILE path, or pipe Markdown via stdin.
-    Keybindings: q=quit  b/backspace=back  /=search  n/N=next/prev match
+    Keybindings: ctrl+q=quit  b/backspace=back  f=link-hints  w=cycle-width
     """
     effective_width: int | None = None if width == 0 else width
 

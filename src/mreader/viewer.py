@@ -177,7 +177,7 @@ _WIDTH_PRESETS: list[int | None] = [None, 60, 80, 100, 120]
 
 class ReaderScreen(Screen):
     BINDINGS = [
-        Binding("q", "quit", "Quit", priority=True),
+        Binding("ctrl+q", "quit", "Quit"),
         Binding("b", "go_back", "Back"),
         Binding("backspace", "go_back", "Back", show=False),
         Binding("j", "scroll_down", "Scroll down", show=False),

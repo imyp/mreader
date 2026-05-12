@@ -9,6 +9,17 @@ wheels/
 # Virtual environments
 .venv
 
-# Test artifacts
+# Test / type-checking artifacts
 .coverage
 .pytest_cache/
+.mypy_cache/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

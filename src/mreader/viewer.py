@@ -6,11 +6,13 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.geometry import Offset
 from textual.screen import Screen
+from textual.widget import Widget
 from textual.widgets import Footer, Header, Label, Markdown, MarkdownViewer
 from textual.widgets._markdown import (
     MarkdownBlock,
     MarkdownOrderedListItem,
     MarkdownParagraph,
+    MarkdownTableCellContents,
     MarkdownTableOfContents,
     MarkdownUnorderedListItem,
 )
@@ -44,7 +46,7 @@ class _HintState:
     # positions[i] = (screen_row, screen_col, href) for labels[i]
 
 
-def _scan_block_for_links(block: MarkdownBlock) -> list[tuple[int, int, str]]:
+def _scan_block_for_links(block: Widget) -> list[tuple[int, int, str]]:
     """Scan a MarkdownBlock's rendered lines for link positions.
 
     Returns a list of (screen_row, screen_col, href) — one entry per link,
@@ -162,6 +164,11 @@ class _LinkedMarkdownViewer(MarkdownViewer):
                 if region.y + region.height <= 0 or region.y >= screen_height:
                     continue
                 results.extend(block.get_link_screen_positions())
+        for cell in self.query(MarkdownTableCellContents):
+            region = cell.region
+            if region.y + region.height <= 0 or region.y >= screen_height:
+                continue
+            results.extend(_scan_block_for_links(cell))
         return results
 
 

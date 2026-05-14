@@ -34,7 +34,11 @@ def dispatch_link(
         webbrowser.open(href)
         return
 
-    target = (base_dir / unquote(href)).resolve()
+    decoded = unquote(href)
+    if decoded.startswith("~"):
+        target = Path(os.path.expanduser(decoded)).resolve()
+    else:
+        target = (base_dir / decoded).resolve()
 
     if not target.exists():
         app.notify(f"File not found: {target}", title="Error", severity="error")

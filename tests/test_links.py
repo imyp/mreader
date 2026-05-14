@@ -128,3 +128,34 @@ class TestDispatchLinkLocalFile:
 
         mock_popen.assert_called_once()
         assert "xdg-open" in mock_popen.call_args[0][0]
+
+
+class TestDispatchLinkTildePath:
+    def test_tilde_md_link_pushes_screen(self, app, tmp_path):
+        notes = tmp_path / "notes.md"
+        notes.write_text("# Notes")
+        MockScreen = MagicMock()
+
+        with patch("os.path.expanduser", return_value=str(tmp_path / "notes.md")):
+            dispatch_link(app, Path("/irrelevant"), "~/notes.md", MockScreen)
+
+        app.push_screen.assert_called_once()
+
+    def test_tilde_missing_file_shows_error(self, app, tmp_path):
+        with patch("os.path.expanduser", return_value=str(tmp_path / "ghost.md")):
+            dispatch_link(app, Path("/irrelevant"), "~/ghost.md", MagicMock())
+
+        app.notify.assert_called_once()
+        assert app.notify.call_args.kwargs.get("severity") == "error"
+
+    def test_tilde_ignores_base_dir(self, app, tmp_path):
+        notes = tmp_path / "notes.md"
+        notes.write_text("# Notes")
+        other_dir = tmp_path / "other"
+        other_dir.mkdir()
+        MockScreen = MagicMock()
+
+        with patch("os.path.expanduser", return_value=str(notes)):
+            dispatch_link(app, other_dir, "~/notes.md", MockScreen)
+
+        app.push_screen.assert_called_once()
